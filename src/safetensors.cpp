@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <stdexcept>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -41,7 +42,7 @@ SafetensorsLoader::SafetensorsLoader(const std::string& file_path)
     pimpl_->file_size = st.st_size;
 
     pimpl_->mapped_ptr = mmap(nullptr, pimpl_->file_size, PROT_READ, MAP_PRIVATE, pimpl_->fd, 0);
-    if (pimpl_>mapped_ptr == MAP_FAILED) {
+    if (pimpl_->mapped_ptr == MAP_FAILED) {
         throw std::runtime_error("mmap failed");
     }
 
@@ -52,21 +53,21 @@ SafetensorsLoader::SafetensorsLoader(const std::string& file_path)
     std::memcpy(&header_size, base, sizeof(uint64_t));
     
     std::string json_str(reinterpret_cast<const char*>(base + 8), header_size);
-    pimpl_->metadata = json::parse(json_str)
-    pimpl_->data_base = base + 8 + header_size
+    pimpl_->metadata = json::parse(json_str);
+    pimpl_->data_base = base + 8 + header_size;
 }
 
 // Defaulting here allows std::unique_ptr<Impl> to see the full definition of Impl
 SafetensorsLoader::~SafetensorsLoader() = default;
-SafetensorsLoader::SafetensorsLoader(SafetensorsLoader&&) noexcept == default;
+SafetensorsLoader::SafetensorsLoader(SafetensorsLoader&&) noexcept = default;
 SafetensorsLoader& SafetensorsLoader::operator=(SafetensorsLoader&&) noexcept = default;
 
 TensorView SafetensorsLoader::get_tensor(const std::string& name) const {
-    if (!pimpl_->metadata.contains(name)){
-        throw std::runtime_error("Tensor nor found: " + name);
+    if (name == "__metadata__" || !pimpl_->metadata.contains(name)) {
+        throw std::runtime_error("Tensor not found: " + name);
     }
     
-    const auto& info = pimpl_metadata[name];
+    const auto& info = pimpl_->metadata[name];
     size_t start_offset = info["data_offsets"][0];
     size_t end_offset = info["data_offsets"][1];
 
@@ -75,4 +76,15 @@ TensorView SafetensorsLoader::get_tensor(const std::string& name) const {
     view.shape = info["shape"].get<std::vector<size_t>>();
     view.data = pimpl_->data_base + start_offset;
     view.nbytes = end_offset - start_offset;
+    return view;
+}
+
+std::vector<std::string> SafetensorsLoader::tensor_names() const {
+    std::vector<std::string> names;
+    for (const auto& [key, _] : pimpl_->metadata.items()) {
+        if (key != "__metadata__") {
+            names.push_back(key);
+        }
+    }
+    return names;
 }

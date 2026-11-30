@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -20,6 +22,7 @@ class SafetensorsLoader {
         SafetensorsLoader(const SafetensorsLoader&) = delete;
         SafetensorsLoader& operator=(const SafetensorsLoader&) = delete;
         TensorView get_tensor(const std::string& name) const;
+        std::vector<std::string> tensor_names() const;
     private:
         struct Impl;
         std::unique_ptr<Impl> pimpl_;
