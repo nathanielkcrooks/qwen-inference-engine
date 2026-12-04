@@ -34,4 +34,8 @@ class Model {
         ModelWeights w_;
         KVCache cache_;
         RunState s_;
+        void attention(size_t layer, size_t pos);
+        void mlp(size_t layer);
+        float* k_at(size_t layer, size_t pos);
+        float* v_at(size_t layer, size_t pos);
 };
