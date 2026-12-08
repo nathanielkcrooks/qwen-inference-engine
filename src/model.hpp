@@ -21,6 +21,8 @@ struct RunState {
     std::vector<float> att_out;  // [2048]
     std::vector<float> scores;   // [max_seq]
     std::vector<float> gate, up; // [3072]
+    std::vector<float> down;     // [1024]
+    std::vector<float> att_proj; // [1024]
     std::vector<float> logits;   // [151936]
 };
 
